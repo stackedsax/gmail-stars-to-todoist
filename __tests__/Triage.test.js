@@ -1003,6 +1003,16 @@ describe('TriageUI.html', () => {
       expect(script).toContain('k==="g"){handled();cycleSort()}');
       expect(script).toContain('k==="c"){handled();toggleUncertain()}');
       expect(script).toContain('tag==="select"');
+      // The divider sits before the first uncertain item even when it is the first row (all items uncertain).
+      expect(script).toContain('if(uncertainN&&!uncertainHead&&isUncertain(i)){');
+      expect(script).not.toContain('!uncertainHead&&idx>0&&');
+    });
+
+    test('the list takes keyboard focus after loading so keys work without a first click', () => {
+      expect(html).toContain('id="list" role="listbox" aria-label="Suggestions" aria-busy="true" tabindex="-1"');
+      expect(script).toContain('function focusList()');
+      expect(script).toContain('state="ready"; render(); focusList();');
+      expect(script).toContain('if(isTouch())return;\n  try{window.focus()}catch(e){}');
     });
   });
 

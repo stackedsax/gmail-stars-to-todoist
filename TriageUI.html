@@ -56,6 +56,7 @@ select.sort{font:inherit;font-size:13px;border:1px solid var(--line);border-radi
 .list{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .row{display:grid;grid-template-columns:22px 18px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;position:relative;z-index:1;background:var(--panel);touch-action:pan-y}
 .list{position:relative}
+.list:focus{outline:none}
 /* Swipe (touch): the label revealed behind a row while it is dragged; .armed once past the commit distance. */
 .under{position:absolute;left:0;right:0;z-index:0;display:flex;align-items:center;padding:0 16px;font-weight:600;font-size:13px;letter-spacing:.02em;opacity:.7}
 .under.ok{background:var(--okBg);color:var(--ok);justify-content:flex-start}
@@ -163,7 +164,7 @@ a{color:var(--accent)}
 
   <div class="grid">
     <div>
-      <div class="list" id="list" role="listbox" aria-label="Suggestions" aria-busy="true"></div>
+      <div class="list" id="list" role="listbox" aria-label="Suggestions" aria-busy="true" tabindex="-1"></div>
       <div class="filtered" id="filtered"></div>
     </div>
     <aside class="detail" id="detail" aria-live="polite"></aside>
@@ -412,7 +413,7 @@ function renderList(){
   var lastG=null, uncertainN=view.uncertainLast?v.filter(isUncertain).length:0, uncertainHead=false;
   L.innerHTML=v.map(function(i,idx){
     var head="";
-    if(uncertainN&&!uncertainHead&&idx>0&&isUncertain(i)){uncertainHead=true;lastG=null;head+='<div class="grp warn">Needs a look · '+uncertainN+'</div>'}
+    if(uncertainN&&!uncertainHead&&isUncertain(i)){uncertainHead=true;lastG=null;head+='<div class="grp warn">Needs a look · '+uncertainN+'</div>'}
     var g=groupOf(i); if(g&&g!==lastG){lastG=g;head+='<div class="grp">'+esc(g)+'</div>'}
     return head+'<div class="row'+(idx===cursor?" cur":"")+(i._busy?" busy":"")+'" role="option" aria-selected="'+(idx===cursor)+'" data-idx="'+idx+'">'+
       '<input type="checkbox" aria-label="Select" '+(selected[i.id]?"checked":"")+'>'+
@@ -787,6 +788,15 @@ document.addEventListener("keydown",function(e){
   else if(k==="f"){handled();showFiltered=!showFiltered;renderFiltered(); var F=$("#filtered"); if(showFiltered&&F.scrollIntoView)F.scrollIntoView({block:"nearest"})}
 });
 
+// The page runs inside Apps Script's host iframe, which does not have keyboard focus until something in
+// it is clicked. Focus the list once the queue has loaded so j/k/a/d work straight away (the first item
+// is already the cursor). Skipped on touch devices, where focus would only scroll.
+function focusList(){
+  if(isTouch())return;
+  try{window.focus()}catch(e){}
+  var l=$("#list"); if(l&&l.focus)try{l.focus({preventScroll:true})}catch(e2){l.focus()}
+}
+
 // ---------------------------------------------------------------- load
 function load(){
   state="loading"; render();
@@ -797,7 +807,7 @@ function load(){
     filtered=res.filtered||null;
     selected={}; undoStack=[]; cursor=0;
     $("#warn").innerHTML=(res.warnings||[]).map(function(w){return '<div class="warnbar">'+esc(w)+'</div>'}).join("");
-    state="ready"; render();
+    state="ready"; render(); focusList();
   },function(e){
     loadError=errMsg(e); state="error"; render();
   });
